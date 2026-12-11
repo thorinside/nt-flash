@@ -165,10 +165,13 @@ in the Windows build shell to test the failure paths without a module.
   it is running normally. If it does not, the tool cannot request bootloader mode;
   use the module menu instead
 - If the module uses a non-default SysEx device ID, pass `--sysex-id <n>`
-- On Linux, you may need udev rules. Create `/etc/udev/rules.d/99-disting.rules`:
+- On Linux, you may need udev rules. The tool reaches both bootloader stages
+  through their `/dev/hidraw*` nodes, which are root-only by default, so the
+  rules must match `hidraw` (rules for `SUBSYSTEM=="usb"` do not reach those
+  nodes). Create `/etc/udev/rules.d/99-disting.rules`:
   ```
-  SUBSYSTEM=="usb", ATTR{idVendor}=="1fc9", ATTR{idProduct}=="0135", MODE="0666"
-  SUBSYSTEM=="usb", ATTR{idVendor}=="15a2", ATTR{idProduct}=="0073", MODE="0666"
+  KERNEL=="hidraw*", ATTRS{idVendor}=="1fc9", ATTRS{idProduct}=="0135", MODE="0666"
+  KERNEL=="hidraw*", ATTRS{idVendor}=="15a2", ATTRS{idProduct}=="0073", MODE="0666"
   ```
   Then: `sudo udevadm control --reload-rules`
 
