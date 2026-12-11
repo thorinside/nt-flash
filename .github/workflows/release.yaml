@@ -25,7 +25,9 @@ jobs:
             artifact: nt-flash
             archive_cmd: zip -r
             archive_ext: zip
-          - os: ubuntu-latest
+          # Pinned, not ubuntu-latest: the binary needs the build host's glibc
+          # or newer, and a newer runner would stop it starting on 24.04 LTS.
+          - os: ubuntu-24.04
             name: linux
             artifact: nt-flash
             archive_cmd: tar -czvf
@@ -64,10 +66,10 @@ jobs:
           fi
 
       - name: Install dependencies (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.name == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libudev-dev
+          sudo apt-get install -y libudev-dev libasound2-dev
 
       - name: Install dependencies (macOS)
         if: matrix.os == 'macos-latest'
@@ -83,6 +85,7 @@ jobs:
           install: >-
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-make
+            git
             zip
 
       - name: Build (macOS - Universal Binary)
@@ -94,7 +97,7 @@ jobs:
           file nt-flash
 
       - name: Build (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.name == 'linux'
         run: |
           make clean || true
           make
@@ -105,6 +108,7 @@ jobs:
         run: |
           mingw32-make clean || true
           mingw32-make
+          mingw32-make check-windows
 
       - name: Smoke test Windows binary
         if: matrix.os == 'windows-latest'
@@ -209,8 +213,8 @@ jobs:
           You may need to set up udev rules for USB access:
           ```bash
           sudo tee /etc/udev/rules.d/99-disting.rules << 'RULES'
-          SUBSYSTEM=="usb", ATTR{idVendor}=="1fc9", ATTR{idProduct}=="0135", MODE="0666"
-          SUBSYSTEM=="usb", ATTR{idVendor}=="15a2", ATTR{idProduct}=="0073", MODE="0666"
+          KERNEL=="hidraw*", ATTRS{idVendor}=="1fc9", ATTRS{idProduct}=="0135", MODE="0666"
+          KERNEL=="hidraw*", ATTRS{idVendor}=="15a2", ATTRS{idProduct}=="0073", MODE="0666"
           RULES
           sudo udevadm control --reload-rules
           ```
